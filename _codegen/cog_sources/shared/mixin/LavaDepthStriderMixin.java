@@ -36,14 +36,26 @@ public abstract class LavaDepthStriderMixin {
         return w;
     }
 
+    //[[[cog
+    // import cog
+    // if loader == "fabric":
+    //     # Only one mod can @ModifyConstant a literal (LateGamePlus takes this one too), so Fabric uses
+    //     # the stacking MixinExtras form, which receives whatever value the other mod produced.
+    //     cog.outl('    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "travelInLava",')
+    //     cog.outl('            at = @At(value = "CONSTANT", args = "floatValue=0.02"))')
+    // else:
+    //     cog.outl('    @ModifyConstant(method = "travelInLava", constant = @Constant(floatValue = 0.02F))')
+    //]]]
     @ModifyConstant(method = "travelInLava", constant = @Constant(floatValue = 0.02F))
+    //[[[end]]]
     private float lavaboats$depthStriderLavaSpeed(float speed) {
         float w = lavaboats$lavaWalker();
         if (w <= 0.0F) {
             return speed;
         }
         LivingEntity self = (LivingEntity) (Object) this;
-        return speed + (self.getSpeed() - speed) * w;
+        // Never lower a value another mod has already raised.
+        return Math.max(speed, speed + (self.getSpeed() - speed) * w);
     }
 
     //[[[cog
