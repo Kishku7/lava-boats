@@ -149,7 +149,8 @@ def emit_boat_fluid_mixin(cog, loader, ver):
     pk = boat_pkg(ver)
     body = """import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import com.kishku7.lavaboats.ModEntities;
 
@@ -157,11 +158,11 @@ import net.minecraft.tags.FluidTags;
 import %(pkgdot)s.%(bt)s;
 import net.minecraft.world.level.material.FluidState;
 
-/** %(label)s boat buoyancy: redirect canBoatInFluid so lava counts for our boats. */
+/** %(label)s boat buoyancy: wrap canBoatInFluid so lava counts for our boats; stacks with other mods. */
 @Mixin(%(bt)s.class)
 public abstract class %(cls)s {
 
-    @Redirect(
+    @WrapOperation(
             method = {"checkInWater", "isUnderwater", "getWaterLevelAbove"},
             at = @At(value = "INVOKE",
                     target = "L%(pkgslash)s/%(bt)s;canBoatInFluid(Lnet/minecraft/world/level/material/FluidState;)Z",
@@ -170,8 +171,8 @@ public abstract class %(cls)s {
             // boat class; require all three so a partial application cannot pass silently.
             require = 3
     )
-    private boolean lavaboats$lavaCountsForBoat(%(bt)s self, FluidState state) {
-        if (self.canBoatInFluid(state)) {
+    private boolean lavaboats$lavaCountsForBoat(%(bt)s self, FluidState state, Operation<Boolean> original) {
+        if (original.call(self, state)) {
             return true;
         }
         return ModEntities.isLavaBoat(self.getType()) && state.is(FluidTags.LAVA);

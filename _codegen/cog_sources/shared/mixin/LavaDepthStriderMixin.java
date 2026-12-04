@@ -1,16 +1,14 @@
-// SHARED SOURCE -- canonical location: _codegen/cog_sources/shared. Pre-26 cell gen/ copies are
-// materialized from here by scripts/cog-gen.ps1; the plain 26-shaped twin lives in shared_minecraft (keep in sync).
+// SHARED SOURCE -- canonical location: _codegen/cog_sources/shared. Cell gen/ copies are
+// materialized from here by scripts/cog-gen.ps1.
 package com.kishku7.lavaboats.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.Constant;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.At;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.material.FlowingFluid;
 
 /**
  * Depth Strider in lava. Depth Strider grants the {@link Attributes#WATER_MOVEMENT_EFFICIENCY}
@@ -18,6 +16,9 @@ import net.minecraft.world.level.material.FlowingFluid;
  * ignores it; these hooks make it honour the same attribute, interpolating the base speed and the
  * horizontal drag by it exactly like the water path. No effect when the attribute is 0 (no Depth
  * Strider), so ordinary lava movement is untouched; the 3 enchant levels scale via the attribute.
+ *
+ * <p>Both hooks use MixinExtras {@link ModifyExpressionValue} so they stack with other mods that change
+ * the same value, and neither ever lowers a value another mod has already raised.
  */
 @Mixin(LivingEntity.class)
 public abstract class LavaDepthStriderMixin {
@@ -36,18 +37,7 @@ public abstract class LavaDepthStriderMixin {
         return w;
     }
 
-    //[[[cog
-    // import cog
-    // if loader == "fabric":
-    //     # Only one mod can @ModifyConstant a literal (LateGamePlus takes this one too), so Fabric uses
-    //     # the stacking MixinExtras form, which receives whatever value the other mod produced.
-    //     cog.outl('    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "travelInLava",')
-    //     cog.outl('            at = @At(value = "CONSTANT", args = "floatValue=0.02"))')
-    // else:
-    //     cog.outl('    @ModifyConstant(method = "travelInLava", constant = @Constant(floatValue = 0.02F))')
-    //]]]
-    @ModifyConstant(method = "travelInLava", constant = @Constant(floatValue = 0.02F))
-    //[[[end]]]
+    @ModifyExpressionValue(method = "travelInLava", at = @At(value = "CONSTANT", args = "floatValue=0.02"))
     private float lavaboats$depthStriderLavaSpeed(float speed) {
         float w = lavaboats$lavaWalker();
         if (w <= 0.0F) {
@@ -63,33 +53,32 @@ public abstract class LavaDepthStriderMixin {
     // v = tuple(int(x) for x in ver.split("-")[0].split("."))
     // if v >= (26, 4):
     //     # 26.4 moved lava's horizontal drag out of travelInLava's 0.5 literal into Fluids.LAVA.getDrag().
-    //     cog.outl('    @Redirect(method = "travelInLava", at = @At(value = "INVOKE",')
+    //     cog.outl('    @ModifyExpressionValue(method = "travelInLava", at = @At(value = "INVOKE",')
     //     cog.outl('            target = "Lnet/minecraft/world/level/material/FlowingFluid;getDrag()F"))')
-    //     cog.outl('    private float lavaboats$depthStriderLavaDrag(FlowingFluid fluid) {')
-    //     cog.outl('        float drag = fluid.getDrag();')
+    //     cog.outl('    private float lavaboats$depthStriderLavaDrag(float drag) {')
     //     cog.outl('        float w = lavaboats$lavaWalker();')
     //     cog.outl('        if (w <= 0.0F) {')
     //     cog.outl('            return drag;')
     //     cog.outl('        }')
-    //     cog.outl('        return drag + ((float) WATER_DRAG_TARGET - drag) * w;')
+    //     cog.outl('        return Math.max(drag, drag + ((float) WATER_DRAG_TARGET - drag) * w);')
     //     cog.outl('    }')
     // else:
-    //     cog.outl('    @ModifyConstant(method = "travelInLava", constant = @Constant(doubleValue = 0.5))')
+    //     cog.outl('    @ModifyExpressionValue(method = "travelInLava", at = @At(value = "CONSTANT", args = "doubleValue=0.5"))')
     //     cog.outl('    private double lavaboats$depthStriderLavaDrag(double drag) {')
     //     cog.outl('        float w = lavaboats$lavaWalker();')
     //     cog.outl('        if (w <= 0.0F) {')
     //     cog.outl('            return drag;')
     //     cog.outl('        }')
-    //     cog.outl('        return drag + (WATER_DRAG_TARGET - drag) * w;')
+    //     cog.outl('        return Math.max(drag, drag + (WATER_DRAG_TARGET - drag) * w);')
     //     cog.outl('    }')
     //]]]
-    @ModifyConstant(method = "travelInLava", constant = @Constant(doubleValue = 0.5))
+    @ModifyExpressionValue(method = "travelInLava", at = @At(value = "CONSTANT", args = "doubleValue=0.5"))
     private double lavaboats$depthStriderLavaDrag(double drag) {
         float w = lavaboats$lavaWalker();
         if (w <= 0.0F) {
             return drag;
         }
-        return drag + (WATER_DRAG_TARGET - drag) * w;
+        return Math.max(drag, drag + (WATER_DRAG_TARGET - drag) * w);
     }
     //[[[end]]]
 }

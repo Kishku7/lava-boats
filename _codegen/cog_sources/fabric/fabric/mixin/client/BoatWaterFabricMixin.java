@@ -2,7 +2,9 @@ package com.kishku7.lavaboats.fabric.mixin.client;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import com.kishku7.lavaboats.ModEntities;
 
@@ -18,7 +20,7 @@ import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 
-/** Buoyancy detection: redirect FluidState.is(WATER) so lava counts for our boats. */
+/** Buoyancy detection: wrap FluidState.is(WATER) so lava counts for our boats; stacks with other mods. */
 //[[[cog
 // cog.outl("@Mixin(" + compat.boat_base_type(ver) + ".class)")
 //]]]
@@ -26,7 +28,7 @@ import net.minecraft.world.level.material.FluidState;
 //[[[end]]]
 public abstract class BoatWaterFabricMixin {
 
-    @Redirect(
+    @WrapOperation(
             method = {"checkInWater", "isUnderwater", "getWaterLevelAbove"},
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/material/FluidState;is(Lnet/minecraft/tags/TagKey;)Z"),
@@ -37,8 +39,8 @@ public abstract class BoatWaterFabricMixin {
     // 26.4 deprecates FluidTags.WATER/LAVA but they still resolve and are the only tags that exist on every
     // supported version; the new fluid-category tags have no pre-26.4 equivalent.
     @SuppressWarnings("deprecation")
-    private boolean lavaboats$treatLavaAsWater(FluidState state, TagKey<Fluid> tag) {
-        if (state.is(tag)) {
+    private boolean lavaboats$treatLavaAsWater(FluidState state, TagKey<Fluid> tag, Operation<Boolean> original) {
+        if (original.call(state, tag)) {
             return true;
         }
         Entity self = (Entity) (Object) this;

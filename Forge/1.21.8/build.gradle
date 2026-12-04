@@ -98,3 +98,5 @@ jar {
         ])
     }
 }
+
+apply from: file('../../scripts/mixinextras-forge.gradle')

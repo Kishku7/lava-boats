@@ -25,7 +25,7 @@ foreach ($v in $cells) {
     $code = $LASTEXITCODE
     Pop-Location
     $jar = Get-ChildItem "$cell\build\libs\*.jar" -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -notmatch 'sources|dev' } | Select-Object -First 1
+        Where-Object { $_.Name -notmatch 'sources|dev|slim' } | Select-Object -First 1
     $warn = (Select-String -Path "$cell\_build.log" -Pattern '\.java.*warning' -ErrorAction SilentlyContinue | Measure-Object).Count
     if ($code -eq 0 -and $jar) {
         Copy-Item $jar.FullName (Join-Path $dist $jar.Name) -Force
