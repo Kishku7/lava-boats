@@ -71,7 +71,11 @@ def emit_register_item_method(cog, ver):
     else:
         cog.outl("    {0} id = {0}.fromNamespaceAndPath(LavaBoats.MOD_ID, name);".format(idt))
         cog.outl("    ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);")
-        cog.outl("    return ITEMS.register(name, () -> new BoatItem(type.get(), new Item.Properties().stacksTo(1).fireResistant().setId(key)));")
+        if _vt(ver)[:2] >= (26, 4):
+            # 26.4: BoatItem lost its EntityType argument; the boat to place rides on the item as entity_data.
+            cog.outl("    return ITEMS.register(name, () -> new BoatItem(new Item.Properties().stacksTo(1).fireResistant().setId(key).spawns(type.get())));")
+        else:
+            cog.outl("    return ITEMS.register(name, () -> new BoatItem(type.get(), new Item.Properties().stacksTo(1).fireResistant().setId(key)));")
     cog.outl("}")
 
 def recipes_unlock_arg(ver):
@@ -147,8 +151,41 @@ public class LavaBoatsNeoForge {
 # ---- client (uniform mechanism; legacy custom renderer vs modern layers; BoatModel pkg @1.21.11) ----
 
 
+def _client_264(ver):
+    # 26.4: RegisterRenderers is gone; entity renderers are entries in a NeoForge client registry
+    rends = []
+    for name in ("CRIMSON_BOAT", "WARPED_BOAT", "CRIMSON_CHEST_BOAT", "WARPED_CHEST_BOAT"):
+        rends.append("        renderers.registerRenderer(ModEntities.%s, ctx -> new BoatRenderer(ctx, LavaBoatLayers.%s));" % (name, name))
+    return '''import com.kishku7.lavaboats.LavaBoats;
+import com.kishku7.lavaboats.ModEntities;
+import com.kishku7.lavaboats.client.LavaBoatLayers;
+
+import %(modelpkg)s.BoatModel;
+import net.minecraft.client.renderer.entity.BoatRenderer;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.registries.DeferredClientRegister;
+
+public final class LavaBoatsNeoForgeClient {
+    private LavaBoatsNeoForgeClient() {}
+
+    public static void register(IEventBus modBus) {
+        modBus.addListener(LavaBoatsNeoForgeClient::onRegisterLayers);
+        DeferredClientRegister.EntityRenderers renderers = new DeferredClientRegister.EntityRenderers(LavaBoats.MOD_ID);
+%(rend)s
+        renderers.register(modBus);
+    }
+
+    private static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+%(layers)s
+    }
+}''' % {"modelpkg": boat_model_pkg(ver), "layers": compat_core.LAYERS_EVENT, "rend": chr(10).join(rends)}
+
+
 def emit_client_file(cog, ver):
-    if is_legacy(ver):
+    if _vt(ver)[:2] >= (26, 4):
+        body = _client_264(ver)
+    elif is_legacy(ver):
         body = '''import com.kishku7.lavaboats.ModEntities;
 import com.kishku7.lavaboats.client.LavaBoatRenderer;
 

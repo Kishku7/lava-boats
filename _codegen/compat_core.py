@@ -179,6 +179,14 @@ public abstract class %(cls)s {
     }
 }""" % {"cls": cls, "label": label, "bt": bt, "pkgdot": pk, "pkgslash": pk.replace(".", "/")}
     for ln in body.split("\n"):
+        if _vt(ver)[:2] >= (26, 4):
+            # 26.4 (NeoForge): canBoatInFluid takes the fluid's Holder instead of the FluidState
+            ln = ln.replace("(Lnet/minecraft/world/level/material/FluidState;)Z", "(Lnet/minecraft/core/Holder;)Z")
+            ln = ln.replace("import net.minecraft.world.level.material.FluidState;",
+                            "import net.minecraft.core.Holder;" + chr(10) + "import net.minecraft.world.level.material.Fluid;")
+            ln = ln.replace("FluidState state, Operation", "Holder<Fluid> state, Operation")
+            if ln.startswith("    private boolean lavaboats$"):
+                cog.outl("    @SuppressWarnings(\"deprecation\") // FluidTags.LAVA: deprecated at 26.4 with no replacement named")
         cog.outl(ln)
 
 
