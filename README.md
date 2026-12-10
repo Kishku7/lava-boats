@@ -12,6 +12,11 @@ Craft a **Crimson** or **Warped** boat from 5 matching nether-stem planks (chest
 - **Depth Strider** works in lava.
 - Adds 4 boat items (crimson / warped, plain + chest). No blocks, no commands, no custom packets.
 
+## For mod authors: make your boats lava-capable
+
+Your boat, your textures and hitbox; Lava Boats supplies lava sailing, fireproofing and rider safety.
+Two tag files, no code, no dependency: **[Making your boat lava-capable](https://github.com/Kishku7/lava-boats/blob/main/MOD-AUTHORS.md)**.
+
 ## Source
 
 Source code: [Kishku7/lava-boats](https://github.com/Kishku7/lava-boats) (build guide: `BUILDING.md`).

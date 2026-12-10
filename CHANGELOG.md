@@ -8,7 +8,7 @@ that ride on lava like normal boats ride on water. Modrinth: hZpGaYjV. GitHub: K
 
 ### Added
 - **Other mods and data packs can make their own boats lava-capable** with the `lavaboats:lava_capable` entity type
-  and item tags. Their models, textures and hitboxes are unchanged. See the wiki page "Making your boat lava-capable".
+  and item tags. Their models, textures and hitboxes are unchanged. See `MOD-AUTHORS.md`.
 - Lava Boats' own items are now in the vanilla `boats` / `chest_boats` item tags (and `non_flammable_wood`, so they
   are not furnace fuel).
 
