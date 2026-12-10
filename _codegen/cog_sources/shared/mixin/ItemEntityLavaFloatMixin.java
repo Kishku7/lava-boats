@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.kishku7.lavaboats.ModItems;
+import com.kishku7.lavaboats.LavaCapable;
 
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -28,7 +28,7 @@ public abstract class ItemEntityLavaFloatMixin {
     @Inject(method = "setUnderLavaMovement", at = @At("TAIL"))
     private void lavaboats$boatItemFloatsUp(CallbackInfo ci) {
         ItemEntity self = (ItemEntity) (Object) this;
-        if (!ModItems.isLavaBoatItem(self.getItem())) {
+        if (!LavaCapable.item(self.getItem())) {
             return;
         }
         double depth = self.getFluidHeight(FluidTags.LAVA);

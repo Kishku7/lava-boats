@@ -1,4 +1,4 @@
-﻿# cog-gen.ps1 -- materialize a build cell's gen/ tree from the one shared source.
+# cog-gen.ps1 -- materialize a build cell's gen/ tree from the one shared source.
 # Usage: pwsh -File scripts\cog-gen.ps1 -Cell Fabric/1.21.8
 # Every cell -- pre-26 AND the 26 line -- runs cog-gen (the 26 twin was merged out 2026-07-09).
 # gen/ is disposable build output (gitignored). Edit ONLY _codegen/cog_sources + shared_minecraft.
@@ -96,9 +96,11 @@ if ($is26) {
 # ---- 6. mixins jsons (single source of truth for the era rules) ----
 $compat = if ($is26) { 'JAVA_25' } elseif ($java17 -or ($Loader -ne 'fabric' -and $legacy)) { 'JAVA_17' } else { 'JAVA_21' }   # 26=JAVA_25; Forge51/neo21.0 Mixin 0.8.5 (max JAVA_17)
 $mx = '"EntityFireImmuneMixin",' + "`n    " + '"ItemEntityLavaFloatMixin"'
-if ($legacy)      { $mx += ',' + "`n    " + '"BoatDropMixin"' }
+if ($legacy)      { $mx += ',' + "`n    " + '"BoatDropMixin",' + "`n    " + '"BoatItemPlaceMixin"' }
 elseif ($renamed) { $mx += ',' + "`n    " + '"LavaDepthStriderMixin"' }
 $refmap = ''
+$legacyClient = ''
+if ($legacy) { $legacyClient = ",`n  ""client"": [`n    ""client.BoatRendererAccessor""`n  ]" }
 if ($Loader -eq 'forge' -and $java17) { $refmap = "`n  ""refmap"": ""lavaboats.refmap.json""," }   # classic SRG Forge only
 @"
 {
@@ -125,7 +127,7 @@ if ($Loader -eq 'forge' -and $java17) { $refmap = "`n  ""refmap"": ""lavaboats.r
   },
   "mixins": [
     "client.AbstractBoatLavaMixin"
-  ]
+  ]$legacyClient
 }
 "@ | Set-Content (Join-Path $genR 'lavaboats-common-client.mixins.json') -Encoding UTF8
 @"

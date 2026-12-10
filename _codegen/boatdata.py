@@ -115,4 +115,16 @@ def all_files(ver):
         files["assets/{0}/models/item/{1}.json".format(MOD_ID, name)] = \
             json.dumps(item_model(name), indent=2)
     files["assets/{0}/lang/en_us.json".format(MOD_ID)] = json.dumps(lang(), indent=2)
+    # Vanilla item tags, so other mods that ask "is this a boat?" count ours. Tag dir renamed at 1.21.
+    # #boats is a furnace fuel in vanilla; #non_flammable_wood takes these two back out of it.
+    tag_dir = "data/minecraft/tags/{0}/".format("item" if ver >= (1, 21) else "items")
+    ids = {kind: ["{0}:{1}_{2}".format(MOD_ID, wood, kind) for wood in WOODS] for kind in KINDS}
+    for tag, values in (("boats", ids["boat"]), ("chest_boats", ids["chest_boat"]),
+                        ("non_flammable_wood", ids["boat"] + ids["chest_boat"])):
+        files[tag_dir + tag + ".json"] = json.dumps({"values": values}, indent=2)
+    # lavaboats:lava_capable -- the opt-in tags other mods add their boats to (LavaCapable.java).
+    every = ids["boat"] + ids["chest_boat"]
+    for directory in ("entity_type" if ver >= (1, 21) else "entity_types",
+                      "item" if ver >= (1, 21) else "items"):
+        files["data/{0}/tags/{1}/lava_capable.json".format(MOD_ID, directory)] =             json.dumps({"values": every}, indent=2)
     return files

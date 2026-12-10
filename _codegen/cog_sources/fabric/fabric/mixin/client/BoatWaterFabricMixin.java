@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import com.kishku7.lavaboats.ModEntities;
+import com.kishku7.lavaboats.LavaCapable;
 
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
@@ -44,6 +44,6 @@ public abstract class BoatWaterFabricMixin {
             return true;
         }
         Entity self = (Entity) (Object) this;
-        return FluidTags.WATER.equals(tag) && ModEntities.isLavaBoat(self.getType()) && state.is(FluidTags.LAVA);
+        return FluidTags.WATER.equals(tag) && LavaCapable.boat(self.getType()) && state.is(FluidTags.LAVA);
     }
 }

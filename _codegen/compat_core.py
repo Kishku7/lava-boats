@@ -152,7 +152,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import com.kishku7.lavaboats.ModEntities;
+import com.kishku7.lavaboats.LavaCapable;
 
 import net.minecraft.tags.FluidTags;
 import %(pkgdot)s.%(bt)s;
@@ -175,7 +175,7 @@ public abstract class %(cls)s {
         if (original.call(self, state)) {
             return true;
         }
-        return ModEntities.isLavaBoat(self.getType()) && state.is(FluidTags.LAVA);
+        return LavaCapable.boat(self.getType()) && state.is(FluidTags.LAVA);
     }
 }""" % {"cls": cls, "label": label, "bt": bt, "pkgdot": pk, "pkgslash": pk.replace(".", "/")}
     for ln in body.split("\n"):

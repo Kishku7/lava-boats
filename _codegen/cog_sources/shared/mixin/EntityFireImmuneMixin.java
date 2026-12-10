@@ -7,12 +7,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.kishku7.lavaboats.ModEntities;
+import com.kishku7.lavaboats.LavaCapable;
 
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 
 /**
- * Rider fire-safety. While an entity is riding one of our lava boats it reports
+ * Fire safety. A lava-capable boat, anything riding one, and a lava-capable dropped item report
  * {@code fireImmune() == true} - no fire/lava damage, never ignited, no flame overlay.
  * Vanilla Mixin injectors only (no MixinExtras) so no runtime lib is required on any loader.
  */
@@ -20,13 +21,16 @@ import net.minecraft.world.entity.Entity;
 public abstract class EntityFireImmuneMixin {
 
     @Inject(method = "fireImmune", at = @At("RETURN"), cancellable = true)
-    private void lavaboats$fireImmuneWhileRidingLavaBoat(CallbackInfoReturnable<Boolean> cir) {
+    private void lavaboats$lavaWorthyThingsDontBurn(CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ()) {
             return;
         }
         Entity self = (Entity) (Object) this;
         Entity vehicle = self.getVehicle();
-        if (vehicle != null && ModEntities.isLavaBoat(vehicle.getType())) {
+        // Our own boats are built fire-immune; the type check covers other mods' tagged boats.
+        if ((vehicle != null && LavaCapable.boat(vehicle.getType()))
+                || LavaCapable.boat(self.getType())
+                || (self instanceof ItemEntity item && item.getItem().is(LavaCapable.ITEM_TAG))) {
             cir.setReturnValue(true);
         }
     }

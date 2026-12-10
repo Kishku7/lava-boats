@@ -2,10 +2,12 @@
 // materialized from here by scripts/cog-gen.ps1 (legacy era only); edit ONLY this copy.
 package com.kishku7.lavaboats.client;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 import com.kishku7.lavaboats.LavaBoats;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
+import com.kishku7.lavaboats.mixin.client.BoatRendererAccessor;
+import com.mojang.datafixers.util.Pair;
 
 //[[[cog
 // import sys; sys.path.insert(0, codegen); import compat_core
@@ -15,32 +17,23 @@ import com.mojang.math.Axis;
 import net.minecraft.client.model.BoatModel;
 import net.minecraft.client.model.ChestBoatModel;
 import net.minecraft.client.model.ListModel;
-import net.minecraft.client.model.WaterPatchModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.BoatRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.vehicle.Boat;
-import org.joml.Quaternionf;
 
 /**
- * Renders a lava boat with our custom texture and VANILLA boat geometry (pre-1.21.2 OLD-boat
- * model). Vanilla's private {@code BoatRenderer#getModelWithLocation} can't be intercepted
- * cross-loader, so we extend {@link EntityRenderer} directly and reproduce vanilla
- * {@code BoatRenderer.render} with our own fixed texture + model. Era drift handled by Cog:
- * ResourceLocation ctor vs factory (1.21), and the (r,g,b,a) float renderToBuffer overload vs
- * the packed-ARGB int form (1.21).
+ * Renders a lava boat with our texture. It IS vanilla's {@link BoatRenderer} and does not override
+ * render(), so whatever other mods draw on boats appears on lava boats as well.
  */
 //[[[cog
 // compat_core.emit_environment(cog, loader)
 //]]]
 //[[[end]]]
-public class LavaBoatRenderer extends EntityRenderer<Boat> {
+@SuppressWarnings("this-escape") // the accessor call must run on this instance
+public class LavaBoatRenderer extends BoatRenderer {
 
     //[[[cog
     // for n, p in [("CRIMSON", "boat/crimson"), ("WARPED", "boat/warped"),
@@ -50,54 +43,16 @@ public class LavaBoatRenderer extends EntityRenderer<Boat> {
     //]]]
     //[[[end]]]
 
-    private final ResourceLocation texture;
-    private final ListModel<Boat> model;
-
     public LavaBoatRenderer(EntityRendererProvider.Context ctx, ResourceLocation texture, boolean chest) {
-        super(ctx);
-        this.shadowRadius = 0.8F;
-        this.texture = texture;
+        super(ctx, chest);
         ModelPart part = ctx.bakeLayer(chest
                 ? ModelLayers.createChestBoatModelName(Boat.Type.OAK)
                 : ModelLayers.createBoatModelName(Boat.Type.OAK));
-        this.model = chest ? new ChestBoatModel(part) : new BoatModel(part);
-    }
-
-    @Override
-    public void render(Boat boat, float yaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        poseStack.pushPose();
-        poseStack.translate(0.0F, 0.375F, 0.0F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yaw));
-        float hurt = (float) boat.getHurtTime() - partialTicks;
-        float damage = boat.getDamage() - partialTicks;
-        if (damage < 0.0F) {
-            damage = 0.0F;
+        ListModel<Boat> model = chest ? new ChestBoatModel(part) : new BoatModel(part);
+        Map<Boat.Type, Pair<ResourceLocation, ListModel<Boat>>> resources = new EnumMap<>(Boat.Type.class);
+        for (Boat.Type variant : Boat.Type.values()) {
+            resources.put(variant, Pair.of(texture, model));
         }
-        if (hurt > 0.0F) {
-            poseStack.mulPose(Axis.XP.rotationDegrees(Mth.sin(hurt) * hurt * damage / 10.0F * (float) boat.getHurtDir()));
-        }
-        float bubble = boat.getBubbleAngle(partialTicks);
-        if (!Mth.equal(bubble, 0.0F)) {
-            poseStack.mulPose(new Quaternionf().setAngleAxis(boat.getBubbleAngle(partialTicks) * (float) (Math.PI / 180.0), 1.0F, 0.0F, 1.0F));
-        }
-        poseStack.scale(-1.0F, -1.0F, 1.0F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
-        this.model.setupAnim(boat, partialTicks, 0.0F, -0.1F, 0.0F, 0.0F);
-        VertexConsumer vc = buffer.getBuffer(this.model.renderType(this.texture));
-        //[[[cog
-        // compat_core.emit_render_to_buffer(cog, ver)
-        //]]]
-        //[[[end]]]
-        if (!boat.isUnderWater() && this.model instanceof WaterPatchModel waterPatch) {
-            VertexConsumer waterVc = buffer.getBuffer(RenderType.waterMask());
-            waterPatch.waterPatch().render(poseStack, waterVc, packedLight, OverlayTexture.NO_OVERLAY);
-        }
-        poseStack.popPose();
-        super.render(boat, yaw, partialTicks, poseStack, buffer, packedLight);
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(Boat boat) {
-        return this.texture;
+        ((BoatRendererAccessor) this).lavaboats$setBoatResources(resources);
     }
 }

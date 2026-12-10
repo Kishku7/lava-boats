@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.kishku7.lavaboats.ModEntities;
+import com.kishku7.lavaboats.LavaCapable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
@@ -20,7 +20,7 @@ import net.minecraft.world.entity.Entity;
 //[[[end]]]
 import net.minecraft.world.phys.Vec3;
 
-/** Loader-agnostic lava buoyancy: float boost + submersion recovery, keyed on isLavaBoat. */
+/** Loader-agnostic lava buoyancy: float boost + submersion recovery, keyed on LavaCapable. */
 //[[[cog
 // cog.outl("@Mixin(" + compat_core.boat_base_type(ver) + ".class)")
 //]]]
@@ -39,7 +39,7 @@ public abstract class AbstractBoatLavaMixin {
     @Inject(method = "floatBoat", at = @At("HEAD"))
     private void lavaboats$raiseOnLava(CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
-        if (!ModEntities.isLavaBoat(self.getType())) {
+        if (!LavaCapable.boat(self.getType())) {
             return;
         }
         BlockPos base = BlockPos.containing(self.getX(), self.getY(), self.getZ());
@@ -56,7 +56,7 @@ public abstract class AbstractBoatLavaMixin {
     @Inject(method = "floatBoat", at = @At("TAIL"))
     private void lavaboats$bobUpFromLava(CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
-        if (!ModEntities.isLavaBoat(self.getType())) {
+        if (!LavaCapable.boat(self.getType())) {
             return;
         }
         if (self.isEyeInFluid(FluidTags.LAVA)) {
