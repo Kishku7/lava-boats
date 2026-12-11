@@ -138,7 +138,9 @@ public class LavaBoatsNeoForge {
     }
 
     private void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
+        // NeoForge 26.4.0.19-beta narrows getEntity() to ServerPlayer; 26.4.0.0-beta has only the Player-returning one. Bind to the PlayerEvent base so one jar runs on both.
+        PlayerEvent base = event;
+        if (base.getEntity() instanceof ServerPlayer player) {
             player.awardRecipesByKey(%(arg)s);
         }
     }
@@ -152,35 +154,75 @@ public class LavaBoatsNeoForge {
 
 
 def _client_264(ver):
-    # 26.4: RegisterRenderers is gone; entity renderers are entries in a NeoForge client registry
+    # 26.4: RegisterRenderers is gone; entity renderers are entries in a NeoForge client registry.
+    # NeoForge renamed that register INSIDE the 26.4 betas (26.4.0.0-beta: DeferredClientRegister
+    # .EntityRenderers via its constructor; 26.4.0.19-beta: DependentDeferredRegister
+    # .createEntityRenderers(...)). Both are resolved at run time so one jar loads on either; the
+    # typed add() keeps the renderer lambdas type-checked as before.
     rends = []
     for name in ("CRIMSON_BOAT", "WARPED_BOAT", "CRIMSON_CHEST_BOAT", "WARPED_CHEST_BOAT"):
-        rends.append("        renderers.registerRenderer(ModEntities.%s, ctx -> new BoatRenderer(ctx, LavaBoatLayers.%s));" % (name, name))
+        rends.append("        add(renderers, ModEntities.%s, ctx -> new BoatRenderer(ctx, LavaBoatLayers.%s));" % (name, name))
     return '''import com.kishku7.lavaboats.LavaBoats;
 import com.kishku7.lavaboats.ModEntities;
 import com.kishku7.lavaboats.client.LavaBoatLayers;
 
 import %(modelpkg)s.BoatModel;
+import java.lang.reflect.Method;
 import net.minecraft.client.renderer.entity.BoatRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.registries.DeferredClientRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public final class LavaBoatsNeoForgeClient {
     private LavaBoatsNeoForgeClient() {}
 
     public static void register(IEventBus modBus) {
         modBus.addListener(LavaBoatsNeoForgeClient::onRegisterLayers);
-        DeferredClientRegister.EntityRenderers renderers = new DeferredClientRegister.EntityRenderers(LavaBoats.MOD_ID);
+        Object renderers = newEntityRenderers();
 %(rend)s
-        renderers.register(modBus);
+        call(renderers, "register", modBus);
+    }
+
+    private static Object newEntityRenderers() {
+        try {
+            try {
+                return Class.forName("net.neoforged.neoforge.client.registries.DependentDeferredRegister")
+                    .getMethod("createEntityRenderers", String.class).invoke(null, LavaBoats.MOD_ID);
+            } catch (ClassNotFoundException e) {
+                return Class.forName("net.neoforged.neoforge.client.registries.DeferredClientRegister$EntityRenderers")
+                    .getConstructor(String.class).newInstance(LavaBoats.MOD_ID);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not create the entity renderer register", e);
+        }
+    }
+
+    private static <E extends Entity> void add(Object renderers,
+            DeferredHolder<EntityType<?>, ? extends EntityType<? extends E>> holder, EntityRendererProvider<E> provider) {
+        call(renderers, "registerRenderer", holder, provider);
+    }
+
+    private static void call(Object target, String name, Object... args) {
+        try {
+            for (Method m : target.getClass().getMethods()) {
+                if (m.getName().equals(name) && m.getParameterCount() == args.length) {
+                    m.invoke(target, args);
+                    return;
+                }
+            }
+            throw new NoSuchMethodException(target.getClass().getName() + "." + name);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Entity renderer registration failed: " + name, e);
+        }
     }
 
     private static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
 %(layers)s
     }
 }''' % {"modelpkg": boat_model_pkg(ver), "layers": compat_core.LAYERS_EVENT, "rend": chr(10).join(rends)}
-
 
 def emit_client_file(cog, ver):
     if _vt(ver)[:2] >= (26, 4):

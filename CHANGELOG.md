@@ -4,6 +4,12 @@ All notable changes to lava-boats are documented here. Format based on Keep a Ch
 Lava Boats is a Fabric/Forge/NeoForge/Quilt mod adding Crimson & Warped boats (plain + chest)
 that ride on lava like normal boats ride on water. Modrinth: hZpGaYjV. GitHub: Kishku7/lava-boats.
 
+## [1.9.1] - 2026-12-11
+
+For the Minecraft 26.4 NeoForge build only. Every other build is unchanged.
+
+- Fixed: the boats did not load on NeoForge 26.4.0.19-beta and newer, because NeoForge renamed the register that holds entity renderers. The same jar now runs on every NeoForge 26.4 build.
+
 ## [1.9.0] - 2026-12-10
 
 ### Added

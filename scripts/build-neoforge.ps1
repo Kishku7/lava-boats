@@ -22,7 +22,7 @@ $matrix26 = [ordered]@{
     # to the anonymous subclass HolderSet.emptyNamed returns), before a line of mod source is compiled.
     # MDG 2.0.147 builds the identical cell clean -- see NeoForge/26/gradle.properties.
     '26.3' = @{ mc='26.3';   neo='26.3.0.6-beta';   mcRange='[26.3,26.4)'; neoRange='[26.3.0-alpha,)'; pf='97' }
-    '26.4' = @{ mc='26.4';   neo='26.4.0.0-beta';   mcRange='[26.4,26.5)'; neoRange='[26.4.0-alpha,)'; pf='104' }
+    '26.4' = @{ mc='26.4';   neo='26.4.0.19-beta';   mcRange='[26.4,26.5)'; neoRange='[26.4.0-alpha,)'; pf='104' }
 }
 if ($Only) {
     $cells = $cells | Where-Object { $Only -contains $_ }
